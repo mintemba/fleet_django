@@ -1,0 +1,63 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Connexion | Gestion de Flotte</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body class="login-page">
+    <div class="login-shell">
+        <div class="login-card">
+            <div class="login-brand">
+                <div class="brand-mark" aria-hidden="true"></div>
+                <div>
+                    <p class="eyebrow">Secure Access</p>
+                    <h1>Portail professionnel</h1>
+                </div>
+            </div>
+            <p class="login-subtitle">Connexion requise pour acceder aux operations de flotte.</p>
+
+            {% if form.errors %}
+                <div class="login-error">Identifiants incorrects. Merci de reessayer.</div>
+            {% endif %}
+
+            <form method="post" class="login-form">
+                {% csrf_token %}
+                <label for="id_username">Nom d'utilisateur</label>
+                <input type="text" name="username" id="id_username" autocomplete="username" required>
+
+                <label for="id_password">Mot de passe</label>
+                <input type="password" name="password" id="id_password" autocomplete="current-password" required>
+
+                <button type="submit">Se connecter</button>
+            </form>
+
+            <div class="login-links">
+                <a href="{% url 'password_reset' %}">Mot de passe oublie ?</a>
+            </div>
+        </div>
+        <div class="login-side">
+            <div class="login-side-card">
+                <h2>Tableau de bord unifie</h2>
+                <p>Visualisez disponibilites, maintenances et interventions prevues en un seul endroit.</p>
+                <div class="login-side-stats">
+                    <div>
+                        <strong>Temps reel</strong>
+                        <span>Mises a jour en continu</span>
+                    </div>
+                    <div>
+                        <strong>Lecture controlee</strong>
+                        <span>Acces par roles et liens</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

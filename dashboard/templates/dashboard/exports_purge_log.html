@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Journal des purges{% endblock %}
+
+{% block content %}
+<div class="log-page">
+<div class="toolbar">
+    <h2>Journal des purges</h2>
+    <span class="chip">Purge logs</span>
+</div>
+
+<form method="get" class="form-card">
+    <div class="form-grid">
+        <div>
+            <label for="date">Date (YYYY-MM-DD)</label>
+            <input id="date" name="date" type="date" value="{{ date_filter }}">
+        </div>
+        <div>
+            <label for="type">Type de purge</label>
+            <select id="type" name="type">
+                <option value="" {% if not type_filter %}selected{% endif %}>Tous</option>
+                {% for t in types %}
+                    <option value="{{ t }}" {% if type_filter == t %}selected{% endif %}>{{ t }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="user">Utilisateur</label>
+            <select id="user" name="user">
+                <option value="" {% if not user_filter %}selected{% endif %}>Tous</option>
+                {% for u in users %}
+                    <option value="{{ u }}" {% if user_filter == u %}selected{% endif %}>{{ u }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+    <div class="form-actions">
+        <button type="submit">Filtrer</button>
+        <a class="button" href="{% url 'dashboard:exports_purge_log' %}">Réinitialiser</a>
+        <a class="button" href="{% url 'dashboard:exports_log' %}">Retour exports</a>
+    </div>
+</form>
+
+<div class="table-wrap">
+<table class="table log-table">
+    <thead>
+        <tr>
+            <th>Date/Heure</th>
+            <th>Type</th>
+            <th>Utilisateur</th>
+            <th>Chemin</th>
+            <th>Paramètres</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in logs %}
+        <tr>
+            <td>{{ row.ts }}</td>
+            <td>{{ row.kind }}</td>
+            <td>{{ row.user }}</td>
+            <td>{{ row.path }}</td>
+            <td>{{ row.params }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="5">Aucune purge enregistrée.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+
+<div class="pagination">
+    {% if page_num > 1 %}
+        <a class="badge-link" href="{% url 'dashboard:exports_purge_log' %}?page={{ page_num|add:-1 }}&date={{ date_filter }}&type={{ type_filter }}&user={{ user_filter }}">Précédent</a>
+    {% endif %}
+    <span>Page {{ page_num }} / {{ total_pages }}</span>
+    {% if page_num < total_pages %}
+        <a class="badge-link" href="{% url 'dashboard:exports_purge_log' %}?page={{ page_num|add:1 }}&date={{ date_filter }}&type={{ type_filter }}&user={{ user_filter }}">Suivant</a>
+    {% endif %}
+</div>
+</div>
+{% endblock %}

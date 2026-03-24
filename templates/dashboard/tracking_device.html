@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>GPS {{ tracker.name }}</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #0f172a; color: #f8fafc; }
+        .card { background: #111827; border-radius: 14px; padding: 16px; }
+        button { padding: 10px 14px; border-radius: 10px; border: none; background: #22c55e; color: #0f172a; font-weight: 700; }
+        .muted { color: #94a3b8; font-size: 13px; }
+        .row { margin-top: 12px; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>Suivi GPS actif</h2>
+        <p class="muted">Engin: {{ tracker.name }} ({{ tracker.vehicule.immatriculation }})</p>
+        <button id="toggle-btn">Demarrer</button>
+        <div class="row">
+            <span id="status" class="muted">En attente...</span>
+        </div>
+    </div>
+
+    <script>
+        const token = "{{ token }}";
+        const statusEl = document.getElementById('status');
+        const toggleBtn = document.getElementById('toggle-btn');
+        let running = false;
+        let timer = null;
+
+        function sendPosition(pos) {
+            const payload = new URLSearchParams();
+            payload.append('token', token);
+            payload.append('lat', pos.coords.latitude);
+            payload.append('lon', pos.coords.longitude);
+            payload.append('accuracy', pos.coords.accuracy || '');
+            payload.append('speed', pos.coords.speed || '');
+            payload.append('heading', pos.coords.heading || '');
+            payload.append('timestamp', new Date().toISOString());
+            fetch('/tracking/ping/', {
+                method: 'POST',
+                body: payload,
+            }).then(() => {
+                statusEl.textContent = 'Position envoyee: ' + new Date().toLocaleTimeString();
+            }).catch(() => {
+                statusEl.textContent = 'Erreur envoi position';
+            });
+        }
+
+        function capture() {
+            if (!navigator.geolocation) {
+                statusEl.textContent = 'GPS non disponible';
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(sendPosition, () => {
+                statusEl.textContent = 'Impossible de recuperer la position';
+            }, { enableHighAccuracy: true });
+        }
+
+        toggleBtn.addEventListener('click', () => {
+            running = !running;
+            toggleBtn.textContent = running ? 'Arreter' : 'Demarrer';
+            if (running) {
+                capture();
+                timer = setInterval(capture, 30000);
+            } else {
+                clearInterval(timer);
+            }
+        });
+    </script>
+</body>
+</html>

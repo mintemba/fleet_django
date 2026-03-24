@@ -1,0 +1,291 @@
+{% extends "base.html" %}
+
+{% block title %}Historique global{% endblock %}
+
+{% block content %}
+<h2>Historique global</h2>
+
+<section class="section-block">
+    <h2><span class="section-icon icon-tools"></span>Interventions récentes</h2>
+    <form method="get" class="form-card">
+        <div class="form-grid">
+            <div>
+                <label for="q">Recherche (immat.)</label>
+                <input id="q" type="text" name="q" placeholder="Immatriculation" value="{{ q }}">
+            </div>
+            <div>
+                <label for="type">Type intervention</label>
+                <select id="type" name="type">
+                    <option value="" {% if not type_filter %}selected{% endif %}>Tous</option>
+                    <option value="Reparation" {% if type_filter == 'Reparation' %}selected{% endif %}>Réparation</option>
+                    <option value="Maintenance" {% if type_filter == 'Maintenance' %}selected{% endif %}>Maintenance</option>
+                    <option value="Carburant" {% if type_filter == 'Carburant' %}selected{% endif %}>Carburant</option>
+                </select>
+            </div>
+            <div>
+                <label for="period">Période</label>
+                <select id="period" name="period">
+                    <option value="" {% if not period %}selected{% endif %}>Personnalisé</option>
+                    <option value="month" {% if period == 'month' %}selected{% endif %}>30 derniers jours</option>
+                    <option value="year" {% if period == 'year' %}selected{% endif %}>12 derniers mois</option>
+                </select>
+            </div>
+            <div>
+                <label for="start">Début</label>
+                <input id="start" name="start" type="date" value="{{ start }}">
+            </div>
+            <div>
+                <label for="end">Fin</label>
+                <input id="end" name="end" type="date" value="{{ end }}">
+            </div>
+            <div>
+                <label for="sort">Tri</label>
+                <select id="sort" name="sort">
+                    <option value="desc" {% if sort == 'desc' %}selected{% endif %}>Date décroissante</option>
+                    <option value="asc" {% if sort == 'asc' %}selected{% endif %}>Date croissante</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="button">Rechercher</button>
+            <a class="button" href="{% url 'dashboard:historique' %}">Réinitialiser</a>
+            <a class="button" href="{% url 'dashboard:historique_csv' %}?q={{ q }}&type={{ type_filter }}&period={{ period }}&start={{ start }}&end={{ end }}">CSV interventions</a>
+            <a class="button" href="{% url 'dashboard:historique_carburant_csv' %}?q={{ q }}&period={{ period }}&start={{ start }}&end={{ end }}">CSV carburant</a>
+            <a class="button" href="{% url 'dashboard:historique_huile_csv' %}?q={{ q }}&period={{ period }}&start={{ start }}&end={{ end }}">CSV huile</a>
+            <a class="button" href="{% url 'dashboard:historique_pdf' %}?q={{ q }}&type={{ type_filter }}&period={{ period }}&start={{ start }}&end={{ end }}">PDF interventions</a>
+            <a class="button" href="{% url 'dashboard:historique_carburant_pdf' %}?q={{ q }}&period={{ period }}&start={{ start }}&end={{ end }}">PDF carburant</a>
+            <a class="button" href="{% url 'dashboard:historique_huile_pdf' %}?q={{ q }}&period={{ period }}&start={{ start }}&end={{ end }}">PDF huile</a>
+            <a class="button" href="{% url 'dashboard:historique_global_pdf' %}?q={{ q }}&type={{ type_filter }}&period={{ period }}&start={{ start }}&end={{ end }}">PDF global</a>
+            <a class="button" href="{% url 'dashboard:historique_zip' %}?q={{ q }}&type={{ type_filter }}&period={{ period }}&start={{ start }}&end={{ end }}">Télécharger zip</a>
+            <a class="button" href="{% url 'dashboard:historique_combined_pdf' %}?q={{ q }}&type={{ type_filter }}&period={{ period }}&start={{ start }}&end={{ end }}">PDF combiné</a>
+        </div>
+    </form>
+    <div class="table-wrap">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Véhicule</th>
+                <th>Type</th>
+                <th>Date</th>
+                <th>Coût</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in interventions %}
+            <tr>
+                <td>{{ item.vehicule.immatriculation }}</td>
+                <td>{{ item.get_type_intervention_display }}</td>
+                <td>{{ item.date_intervention|date:"d/m/Y" }}</td>
+                <td>{{ item.cout }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4">Aucune intervention.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    <div class="pagination">
+        {% if page_num_i > 1 %}
+            <a class="badge-link" href="{% url 'dashboard:historique' %}?page_i={{ page_num_i|add:-1 }}&q={{ q }}&type={{ type_filter }}&period={{ period }}&start={{ start }}&end={{ end }}&sort={{ sort }}">Précédent</a>
+        {% endif %}
+        <span>Page {{ page_num_i }} / {{ total_pages_i }}</span>
+        {% if page_num_i < total_pages_i %}
+            <a class="badge-link" href="{% url 'dashboard:historique' %}?page_i={{ page_num_i|add:1 }}&q={{ q }}&type={{ type_filter }}&period={{ period }}&start={{ start }}&end={{ end }}&sort={{ sort }}">Suivant</a>
+        {% endif %}
+    </div>
+</section>
+
+<section class="section-block">
+    <h2><span class="section-icon icon-tools"></span>Graphique interventions</h2>
+    <p class="filter-label">Total interventions : {{ total_interventions_hist }}</p>
+    <div class="bar-chart">
+        {% for row in chart_interventions %}
+        <div class="bar-row">
+            <div class="bar-label">{{ row.label }}</div>
+            <div class="bar-track">
+                <div class="bar-fill" style="width: {{ row.percent }}%;"></div>
+            </div>
+            <div class="bar-value">{{ row.value }}</div>
+        </div>
+        {% empty %}
+        <p>Aucune donnée disponible.</p>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="section-block">
+    <h2><span class="section-icon icon-tools"></span>Comparatif interventions / coûts</h2>
+    <div class="bar-chart">
+        {% for row in chart_interventions_cout %}
+        <div class="bar-row">
+            <div class="bar-label">{{ row.label }}</div>
+            <div class="bar-track">
+                <div class="bar-fill" style="width: {{ row.percent }}%;"></div>
+            </div>
+            <div class="bar-value">{{ row.value }}</div>
+        </div>
+        {% empty %}
+        <p>Aucune donnée disponible.</p>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="section-block">
+    <h2><span class="section-icon icon-fleet"></span>Graphique combiné</h2>
+    <div class="bar-chart combined-chart">
+        {% for row in chart_combined %}
+        <div class="bar-row">
+            <div class="bar-label">{{ row.label }}</div>
+            <div class="bar-track multi-track">
+                <div class="bar-fill bar-a" style="width: {{ row.interventions_pct }}%;"></div>
+                <div class="bar-fill bar-b" style="width: {{ row.carburant_pct }}%;"></div>
+                <div class="bar-fill bar-c" style="width: {{ row.huile_pct }}%;"></div>
+            </div>
+            <div class="bar-value">
+                {{ row.interventions }} / {{ row.carburant|floatformat:1 }}L / {{ row.huile|floatformat:1 }}L
+            </div>
+        </div>
+        {% empty %}
+        <p>Aucune donnée disponible.</p>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="section-block">
+    <h2><span class="section-icon icon-tools"></span>Top 5 types d'intervention</h2>
+    <div class="table-wrap">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Type</th>
+                <th>Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in top_types %}
+            <tr>
+                <td>{{ row.label }}</td>
+                <td>{{ row.total }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="2">Aucune donnée disponible.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</section>
+
+<section class="section-block">
+    <h2><span class="section-icon icon-fuel"></span>Carburant récent</h2>
+    <div class="table-wrap">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Type carburant</th>
+                <th>Date</th>
+                <th>Litres</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in carburants %}
+            <tr>
+                <td>{{ item.type_carburant }}</td>
+                <td>{{ item.date_utilisation|date:"d/m/Y" }}</td>
+                <td>{{ item.quantite_litre }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="3">Aucun carburant.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    <div class="pagination">
+        {% if page_num_c > 1 %}
+            <a class="badge-link" href="{% url 'dashboard:historique' %}?page_c={{ page_num_c|add:-1 }}&q={{ q }}&type={{ type_filter }}&period={{ period }}&start={{ start }}&end={{ end }}&sort={{ sort }}">Précédent</a>
+        {% endif %}
+        <span>Page {{ page_num_c }} / {{ total_pages_c }}</span>
+        {% if page_num_c < total_pages_c %}
+            <a class="badge-link" href="{% url 'dashboard:historique' %}?page_c={{ page_num_c|add:1 }}&q={{ q }}&type={{ type_filter }}&period={{ period }}&start={{ start }}&end={{ end }}&sort={{ sort }}">Suivant</a>
+        {% endif %}
+    </div>
+</section>
+
+<section class="section-block">
+    <h2><span class="section-icon icon-fuel"></span>Graphique carburant</h2>
+    <p class="filter-label">Total carburant : {{ total_carburant_hist|floatformat:2 }} L</p>
+    <div class="bar-chart">
+        {% for row in chart_carburant %}
+        <div class="bar-row">
+            <div class="bar-label">{{ row.label }}</div>
+            <div class="bar-track">
+                <div class="bar-fill" style="width: {{ row.percent }}%;"></div>
+            </div>
+            <div class="bar-value">{{ row.value|floatformat:2 }} L</div>
+        </div>
+        {% empty %}
+        <p>Aucune donnée disponible.</p>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="section-block">
+    <h2><span class="section-icon icon-oil"></span>Huile récente</h2>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Véhicule</th>
+                <th>Motif</th>
+                <th>Date</th>
+                <th>Litres</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in huiles %}
+            <tr>
+                <td>{{ item.vehicule }}</td>
+                <td>{{ item.get_motif_display }}</td>
+                <td>{{ item.date|date:"d/m/Y" }}</td>
+                <td>{{ item.quantite_litre }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4">Aucune huile.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <div class="pagination">
+        {% if page_num_h > 1 %}
+            <a class="badge-link" href="{% url 'dashboard:historique' %}?page_h={{ page_num_h|add:-1 }}&q={{ q }}&type={{ type_filter }}&period={{ period }}&start={{ start }}&end={{ end }}&sort={{ sort }}">Précédent</a>
+        {% endif %}
+        <span>Page {{ page_num_h }} / {{ total_pages_h }}</span>
+        {% if page_num_h < total_pages_h %}
+            <a class="badge-link" href="{% url 'dashboard:historique' %}?page_h={{ page_num_h|add:1 }}&q={{ q }}&type={{ type_filter }}&period={{ period }}&start={{ start }}&end={{ end }}&sort={{ sort }}">Suivant</a>
+        {% endif %}
+    </div>
+</section>
+
+<section class="section-block">
+    <h2><span class="section-icon icon-oil"></span>Graphique huile</h2>
+    <p class="filter-label">Total huile : {{ total_huile_hist|floatformat:2 }} L</p>
+    <div class="bar-chart">
+        {% for row in chart_huile %}
+        <div class="bar-row">
+            <div class="bar-label">{{ row.label }}</div>
+            <div class="bar-track">
+                <div class="bar-fill" style="width: {{ row.percent }}%;"></div>
+            </div>
+            <div class="bar-value">{{ row.value|floatformat:2 }} L</div>
+        </div>
+        {% empty %}
+        <p>Aucune donnée disponible.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

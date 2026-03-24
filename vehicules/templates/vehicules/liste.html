@@ -1,0 +1,77 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Tableau de bord - Flotte{% endblock %}
+
+{% block content %}
+<h2>Tableau de bord de la flotte</h2>
+
+<div class="toolbar">
+    <a href="{% url 'vehicules:ajouter_vehicule' %}" class="button">Ajouter Véhicule</a>
+    <a href="{% url 'interventions:ajouter_intervention' %}" class="button">Ajouter Intervention</a>
+    <span class="chip">Parc véhicules</span>
+</div>
+
+<div class="stat">
+    <strong>Statistiques :</strong><br>
+    Total véhicules : {{ total_vehicules }}<br>
+    Total interventions : {{ total_interventions }}<br>
+    Véhicules en maintenance : {{ vehicules_en_maintenance }}
+</div>
+
+{% if vehicules_risque %}
+<div class="alerte">
+    <strong>Alertes :</strong><br>
+    Véhicules à kilométrage élevé :
+    <ul>
+        {% for v in vehicules_risque %}
+            <li>{{ v.immatriculation }} - {{ v.kilometrage }} km</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<div class="table-wrap">
+<table class="table">
+    <tr>
+        <th>Immatriculation</th>
+        <th>Marque / Modèle</th>
+        <th>Type</th>
+        <th>Kilométrage</th>
+        <th>Statut</th>
+        <th>Interventions</th>
+        <th>Actions</th>
+    </tr>
+    {% for vehicule in vehicules %}
+    <tr>
+        <td>{{ vehicule.immatriculation }}</td>
+        <td>{{ vehicule.marque }} {{ vehicule.modele }}</td>
+        <td>{{ vehicule.get_type_vehicule_display }}</td>
+        <td>{{ vehicule.kilometrage }}</td>
+        <td>
+            {% if vehicule.actif %}
+                <span class="status-pill status-active">Actif</span>
+            {% else %}
+                <span class="status-pill status-inactive">Inactif</span>
+            {% endif %}
+        </td>
+        <td>
+            <ul>
+                {% for intervention in vehicule.interventions.all %}
+                    <li>{{ intervention.type_intervention }} - {{ intervention.date_intervention }} - {{ intervention.cout }} FCFA</li>
+                {% empty %}
+                    <li>Aucune intervention</li>
+                {% endfor %}
+            </ul>
+        </td>
+        <td class="cell-actions">
+            <a href="{% url 'vehicules:modifier_vehicule' vehicule.pk %}" class="action-btn">Modifier</a>
+            <form method="post" action="{% url 'vehicules:supprimer_vehicule' vehicule.pk %}" class="inline-form" onsubmit="return confirm('Supprimer ce véhicule ?');">
+                {% csrf_token %}
+                <button type="submit" class="action-btn action-delete">Supprimer</button>
+            </form>
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+</div>
+{% endblock %}

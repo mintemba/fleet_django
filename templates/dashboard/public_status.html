@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+
+{% block title %}Etat flotte{% endblock %}
+{% block body_class %}public-page{% if is_tv %} tv-mode{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="public-hero">
+        <div>
+            <h1>Etat de la flotte</h1>
+            <p>Vue publique en lecture seule. Mise a jour en temps reel.</p>
+        </div>
+        <div class="public-hero-actions">
+            <span class="badge">Lecture seule</span>
+            <button type="button" class="button button-muted" id="public-copy-btn" data-link="{{ public_link }}">Copier le lien</button>
+            <a class="button" id="tv-mode-btn" href="#">Mode TV</a>
+            <a class="button button-muted" id="public-pdf-btn" href="{% url 'dashboard:public_status_pdf' %}?token={{ request.GET.token }}&type={{ selected_type }}&date={{ selected_date }}&start={{ selected_start }}&end={{ selected_end }}">Exporter PDF</a>
+        </div>
+    </div>
+
+    <div class="public-kpis">
+        <div class="public-kpi">
+            <strong>Vehicules disponibles</strong>
+            <span>{{ vehicules_disponibles|length }}</span>
+        </div>
+        <div class="public-kpi">
+            <strong>En maintenance</strong>
+            <span>{{ vehicules_maintenance|length }}</span>
+        </div>
+        <div class="public-kpi">
+            <strong>En panne</strong>
+            <span>{{ vehicules_panne|length }}</span>
+        </div>
+        <div class="public-kpi">
+            <strong>Interventions prevues</strong>
+            <span>{{ interventions_prevues|length }}</span>
+        </div>
+    </div>
+
+    <div class="card public-section public-share">
+        <div>
+            <h2>Partager l'acces</h2>
+            <p>Utilisez le QR code ou le lien direct pour partager cette vue.</p>
+            <div class="public-share-link">
+                <input type="text" readonly value="{{ public_link }}">
+            </div>
+        </div>
+        <div class="public-qr">
+            <img alt="QR code public" src="{% url 'dashboard:public_qr' %}?token={{ request.GET.token }}&target={{ public_link|urlencode }}">
+            <small>Scanner pour ouvrir</small>
+        </div>
+    </div>
+
+    <div class="form-card public-filters">
+        <h2>Filtres interventions</h2>
+        <form method="get">
+            <input type="hidden" name="token" value="{{ request.GET.token }}">
+            <div class="form-grid">
+                <p>
+                    <label for="type">Type</label>
+                    <select id="type" name="type">
+                        <option value="">Tous</option>
+                        {% for code, label in type_choices %}
+                        <option value="{{ code }}" {% if selected_type == code %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </p>
+                <p>
+                    <label for="date">Date</label>
+                    <input type="date" id="date" name="date" value="{{ selected_date }}">
+                </p>
+                <p>
+                    <label for="start">Du</label>
+                    <input type="date" id="start" name="start" value="{{ selected_start }}">
+                </p>
+                <p>
+                    <label for="end">Au</label>
+                    <input type="date" id="end" name="end" value="{{ selected_end }}">
+                </p>
+            </div>
+            <div class="form-actions">
+                <button type="submit">Appliquer</button>
+                <a class="button button-muted" href="?token={{ request.GET.token }}">Reinitialiser</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="card public-section">
+        <h2>Vehicules disponibles</h2>
+        <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Immatriculation</th>
+                    <th>Marque</th>
+                    <th>Modele</th>
+                    <th>Type</th>
+                    <th>Statut</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in vehicules_disponibles %}
+                <tr>
+                    <td>{{ v.immatriculation }}</td>
+                    <td>{{ v.marque }}</td>
+                    <td>{{ v.modele }}</td>
+                    <td>{{ v.get_type_vehicule_display }}</td>
+                    <td><span class="status-pill status-ok">Disponible</span></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5">Aucun vehicule disponible.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+
+    <div class="card public-section">
+        <h2>Vehicules en maintenance</h2>
+        <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Immatriculation</th>
+                    <th>Marque</th>
+                    <th>Modele</th>
+                    <th>Type</th>
+                    <th>Statut</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in vehicules_maintenance %}
+                <tr>
+                    <td>{{ v.immatriculation }}</td>
+                    <td>{{ v.marque }}</td>
+                    <td>{{ v.modele }}</td>
+                    <td>{{ v.get_type_vehicule_display }}</td>
+                    <td><span class="status-pill status-warn">Maintenance</span></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5">Aucun vehicule en maintenance.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+
+    <div class="card public-section">
+        <h2>Vehicules en panne</h2>
+        <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Immatriculation</th>
+                    <th>Marque</th>
+                    <th>Modele</th>
+                    <th>Type</th>
+                    <th>Statut</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in vehicules_panne %}
+                <tr>
+                    <td>{{ v.immatriculation }}</td>
+                    <td>{{ v.marque }}</td>
+                    <td>{{ v.modele }}</td>
+                    <td>{{ v.get_type_vehicule_display }}</td>
+                    <td><span class="status-pill status-danger">Panne</span></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5">Aucun vehicule en panne.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+
+    <div class="card public-section">
+        <h2>Interventions prevues</h2>
+        <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Vehicule</th>
+                    <th>Type</th>
+                    <th>Date</th>
+                    <th>Description</th>
+                    <th>Statut</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for i in interventions_prevues %}
+                <tr>
+                    <td>{{ i.vehicule.immatriculation }}</td>
+                    <td>{{ i.get_type_intervention_display }}</td>
+                    <td>{{ i.date_intervention|date:"d/m/Y" }}</td>
+                    <td>{{ i.description }}</td>
+                    <td>
+                        {% if i.type_intervention == "Maintenance" %}
+                            <span class="status-pill status-warn">Maintenance</span>
+                        {% elif i.type_intervention == "Reparation" %}
+                            <span class="status-pill status-danger">Panne</span>
+                        {% else %}
+                            <span class="status-pill status-neutral">{{ i.get_type_intervention_display }}</span>
+                        {% endif %}
+                        {% if i.id in urgent_ids %}
+                            <span class="status-pill status-urgent">Urgent</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5">Aucune intervention.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const copyBtn = document.getElementById('public-copy-btn');
+        const tvBtn = document.getElementById('tv-mode-btn');
+        const isTv = new URLSearchParams(window.location.search).get('tv') === '1';
+        if (copyBtn) {
+            const link = copyBtn.getAttribute('data-link') || '';
+            copyBtn.addEventListener('click', () => {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(link).then(() => {
+                        copyBtn.textContent = "Lien copie";
+                        setTimeout(() => {
+                            copyBtn.textContent = "Copier le lien";
+                        }, 1600);
+                    });
+                } else {
+                    window.prompt("Copier le lien:", link);
+                }
+            });
+        }
+
+        if (tvBtn && isTv) {
+            tvBtn.textContent = "Quitter mode TV";
+            const params = new URLSearchParams(window.location.search);
+            params.delete('tv');
+            tvBtn.href = window.location.pathname + "?" + params.toString();
+        }
+        if (tvBtn && !isTv) {
+            const params = new URLSearchParams(window.location.search);
+            params.set('tv', '1');
+            tvBtn.href = window.location.pathname + "?" + params.toString();
+        }
+
+        if (isTv) {
+            setInterval(() => {
+                window.location.reload();
+            }, 60000);
+        }
+    });
+</script>
+{% endblock %}

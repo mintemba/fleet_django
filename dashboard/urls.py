@@ -1,0 +1,42 @@
+from django.urls import path
+from . import views
+
+app_name = 'dashboard'
+
+urlpatterns = [
+    path('', views.dashboard, name='dashboard'),
+    path('tracking/', views.tracking_map, name='tracking_map'),
+    path('tracking/shared/', views.tracking_map_shared, name='tracking_map_shared'),
+    path('tracking/share/toggle/', views.tracking_share_toggle, name='tracking_share_toggle'),
+    path('tracking/positions/', views.tracking_positions, name='tracking_positions'),
+    path('tracking/history/', views.tracking_history, name='tracking_history'),
+    path('tracking/ping/', views.tracking_ping, name='tracking_ping'),
+    path('tracking/device/', views.tracking_device, name='tracking_device'),
+    path('public/status/', views.public_status, name='public_status'),
+    path('public/link/', views.public_link, name='public_link'),
+    path('public/qr/', views.public_qr, name='public_qr'),
+    path('public/status/pdf/', views.public_status_pdf, name='public_status_pdf'),
+    path('autocomplete/vehicules/', views.autocomplete_vehicules, name='autocomplete_vehicules'),
+    path('analyse/', views.analyse, name='analyse'),
+    path('analyse/pdf/', views.analyse_pdf, name='analyse_pdf'),
+    path('analyse/csv/', views.analyse_csv, name='analyse_csv'),
+    path('historique/', views.historique, name='historique'),
+    path('historique/csv/', views.historique_csv, name='historique_csv'),
+    path('historique/carburant/csv/', views.historique_carburant_csv, name='historique_carburant_csv'),
+    path('historique/huile/csv/', views.historique_huile_csv, name='historique_huile_csv'),
+    path('historique/pdf/', views.historique_pdf, name='historique_pdf'),
+    path('historique/carburant/pdf/', views.historique_carburant_pdf, name='historique_carburant_pdf'),
+    path('historique/huile/pdf/', views.historique_huile_pdf, name='historique_huile_pdf'),
+    path('historique/global/pdf/', views.historique_global_pdf, name='historique_global_pdf'),
+    path('historique/zip/', views.historique_zip, name='historique_zip'),
+    path('historique/combined/pdf/', views.historique_combined_pdf, name='historique_combined_pdf'),
+    path('exports/', views.exports_log, name='exports_log'),
+    path('exports/purges/', views.exports_purge_log, name='exports_purge_log'),
+    path('exports/download/', views.exports_log_download, name='exports_log_download'),
+    path('exports/csv/', views.exports_log_csv, name='exports_log_csv'),
+    path('exports/purge/', views.exports_log_purge, name='exports_log_purge'),
+    path('exports/json/', views.exports_log_json, name='exports_log_json'),
+    path('exports/purge_all/', views.exports_log_purge_all, name='exports_log_purge_all'),
+    path('exports/generate_token/', views.exports_log_generate_token, name='exports_log_generate_token'),
+    path('exports/send_code/', views.exports_log_send_code, name='exports_log_send_code'),
+]

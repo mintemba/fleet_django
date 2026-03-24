@@ -1,0 +1,53 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Liste des interventions{% endblock %}
+
+{% block content %}
+<h2>Liste des interventions</h2>
+
+<div class="toolbar">
+    <a href="{% url 'interventions:ajouter_intervention' %}" class="button">
+        Ajouter une intervention
+    </a>
+    <span class="chip">Historique interventions</span>
+</div>
+
+<div class="table-wrap">
+<table class="table">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Véhicule</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Date</th>
+            <th>Coût</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for intervention in interventions %}
+            <tr>
+                <td>{{ intervention.id }}</td>
+                <td>{{ intervention.vehicule.immatriculation }}</td>
+                <td>{{ intervention.get_type_intervention_display }}</td>
+                <td>{{ intervention.description }}</td>
+                <td>{{ intervention.date_intervention|date:"d/m/Y" }}</td>
+                <td>{{ intervention.cout }}</td>
+                <td class="cell-actions">
+                    <a href="{% url 'interventions:modifier_intervention' intervention.pk %}" class="action-btn">Modifier</a>
+                    <form method="post" action="{% url 'interventions:supprimer_intervention' intervention.pk %}" class="inline-form" onsubmit="return confirm('Supprimer cette intervention ?');">
+                        {% csrf_token %}
+                        <button type="submit" class="action-btn action-delete">Supprimer</button>
+                    </form>
+                </td>
+            </tr>
+        {% empty %}
+            <tr>
+                <td colspan="7">Aucune intervention trouvée.</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

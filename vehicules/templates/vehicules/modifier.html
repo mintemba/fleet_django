@@ -1,0 +1,15 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Modifier un véhicule{% endblock %}
+
+{% block content %}
+<h2>Modifier un véhicule</h2>
+<form method="post" class="form-card">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="form-actions">
+        <button type="submit">Enregistrer</button>
+        <a href="{% url 'vehicules:liste_vehicules' %}" class="button button-muted">Annuler</a>
+    </div>
+</form>
+{% endblock %}

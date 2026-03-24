@@ -1,0 +1,15 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Modifier une intervention{% endblock %}
+
+{% block content %}
+<h2>Modifier une intervention</h2>
+<form method="post" class="form-card">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="form-actions">
+        <button type="submit">Enregistrer</button>
+        <a href="{% url 'interventions:interventions_index' %}" class="button button-muted">Annuler</a>
+    </div>
+</form>
+{% endblock %}

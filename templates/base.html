@@ -1,0 +1,348 @@
+﻿{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Gestion de Flotte{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body class="{% if request.GET.compact %}compact{% endif %}{% if request.GET.dark %} dark{% endif %} {% block body_class %}{% endblock %}">
+    <div class="background-accent"></div>
+
+    <div class="notice-bar">
+        <div class="notice-inner">
+            <strong>Statut</strong> : Système opérationnel, rapports PDF disponibles.
+        </div>
+    </div>
+
+    <div class="app-shell">
+        <aside class="side-nav">
+            <div class="side-brand">
+                <img src="{% static 'logo.svg' %}" alt="EagleVision" class="logo-img">
+                <div>
+                    <p class="eyebrow">EagleVision</p>
+                    <strong>Fleet Hub</strong>
+                </div>
+            </div>
+            <div class="side-profile">
+                <img src="{% static 'avatar.svg' %}" alt="Avatar" class="avatar-img">
+                <div class="profile-meta">
+                    <span class="profile-name">{{ request.user.username|default:"Utilisateur" }}</span>
+                    <span class="profile-role">{% if request.user.is_staff %}Admin{% else %}Membre{% endif %}</span>
+                </div>
+                <div class="profile-actions">
+                    <button type="button" class="notif-btn" id="notif-btn" aria-label="Notifications">
+                        <span class="notif-dot" id="notif-dot"></span>
+                    </button>
+                    <div class="profile-menu">
+                        <button type="button" id="profile-menu-btn" aria-haspopup="true" aria-expanded="false">...</button>
+                        <div class="profile-dropdown" id="profile-dropdown">
+                            <a href="{% url 'dashboard:exports_log' %}">Paramètres</a>
+                            {% if request.user.is_staff %}
+                            <button type="button" class="profile-link-btn" id="public-link-btn" data-endpoint="{% url 'dashboard:public_link' %}">Copier lien public</button>
+                            {% endif %}
+                            <a href="{% url 'logout' %}">Déconnexion</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <nav class="side-links">
+                <a data-tooltip="Dashboard" href="{% url 'dashboard:dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"><span class="nav-icon icon-grid"></span>Dashboard</a>
+                <a data-tooltip="Analyse" href="{% url 'dashboard:analyse' %}" class="{% if request.resolver_match.url_name == 'analyse' %}active{% endif %}"><span class="nav-icon icon-chart"></span>Analyse</a>
+                <a data-tooltip="Historique" href="{% url 'dashboard:historique' %}" class="{% if request.resolver_match.url_name == 'historique' %}active{% endif %}"><span class="nav-icon icon-clock"></span>Historique</a>
+                <a data-tooltip="Exports" href="{% url 'dashboard:exports_log' %}" class="{% if request.resolver_match.url_name == 'exports_log' or request.resolver_match.url_name == 'exports_purge_log' %}active{% endif %}"><span class="nav-icon icon-download"></span>Exports</a>
+                <a data-tooltip="Véhicules" href="{% url 'vehicules:liste_vehicules' %}" class="{% if request.resolver_match.app_name == 'vehicules' %}active{% endif %}"><span class="nav-icon icon-truck"></span>Véhicules</a>
+                <a data-tooltip="Interventions" href="{% url 'interventions:interventions_index' %}" class="{% if request.resolver_match.app_name == 'interventions' %}active{% endif %}"><span class="nav-icon icon-wrench"></span>Interventions</a>
+                <a data-tooltip="Huile" href="{% url 'huile:liste_huile' %}" class="{% if request.resolver_match.app_name == 'huile' %}active{% endif %}"><span class="nav-icon icon-oil"></span>Huile</a>
+                <a data-tooltip="Carburant" href="{% url 'carburant:carburant_list' %}" class="{% if request.resolver_match.app_name == 'carburant' %}active{% endif %}"><span class="nav-icon icon-fuel"></span>Carburant</a>
+                <a data-tooltip="Rapports" href="{% url 'rapports:rapports_index' %}" class="{% if request.resolver_match.app_name == 'rapports' %}active{% endif %}">
+                    <span class="nav-icon icon-file"></span>Rapports <span class="badge-pill badge-new" data-badge-key="rapports">Nouveau</span>
+                </a>
+                {% if request.user.is_staff %}
+                <a data-tooltip="Suivi GPS" href="{% url 'dashboard:tracking_map' %}" class="{% if request.resolver_match.url_name == 'tracking_map' %}active{% endif %}">
+                    <span class="nav-icon icon-location"></span>Suivi GPS
+                </a>
+                {% endif %}
+                <a data-tooltip="Admin" href="{% url 'admin:index' %}"><span class="nav-icon icon-lock"></span>Admin</a>
+            </nav>
+            <div class="side-toggles">
+                <span class="chip">Thème</span>
+                <div class="toggle-group">
+                    <a href="?{% if request.GET.compact %}compact=1{% endif %}" class="toggle-button {% if not request.GET.dark %}active{% endif %}">Clair</a>
+                    <a href="?dark=1{% if request.GET.compact %}&compact=1{% endif %}" class="toggle-button {% if request.GET.dark %}active{% endif %}">Sombre</a>
+                    <a href="?compact=1{% if request.GET.dark %}&dark=1{% endif %}" class="toggle-button {% if request.GET.compact %}active{% endif %}">Compact</a>
+                </div>
+                <button type="button" class="toggle-button fullscreen-btn" id="fullscreen-btn">Plein écran</button>
+                <button type="button" class="toggle-button" id="badge-reset-btn">Réinitialiser badges</button>
+                <button type="button" class="toggle-button" id="sidebar-toggle">Réduire le menu</button>
+                <button type="button" class="toggle-button" id="ui-reset-btn">Réinitialiser interface</button>
+            </div>
+        </aside>
+
+        <div class="container page-transition">
+        <header class="page-header">
+            <div class="brand">
+                <div class="brand-row">
+                    <img src="{% static 'logo.svg' %}" alt="EagleVision" class="logo-img">
+                    <div>
+                        <p class="eyebrow">EagleVision</p>
+                        <h1>Gestion de la flotte</h1>
+                    </div>
+                </div>
+                <p class="subtitle">Interface unifiée pour le suivi des véhicules, interventions et consommations.</p>
+            </div>
+            <nav class="main-nav">
+                <a href="{% url 'dashboard:dashboard' %}" class="nav-button">Dashboard</a>
+                <a href="{% url 'dashboard:analyse' %}" class="nav-button">Analyse</a>
+                <a href="{% url 'dashboard:historique' %}" class="nav-button">Historique</a>
+                <a href="{% url 'dashboard:exports_log' %}" class="nav-button">Exports</a>
+                <a href="{% url 'vehicules:liste_vehicules' %}" class="nav-button">Véhicules</a>
+                <a href="{% url 'interventions:interventions_index' %}" class="nav-button">Interventions</a>
+                <a href="{% url 'huile:liste_huile' %}" class="nav-button">Huile</a>
+                <a href="{% url 'carburant:carburant_list' %}" class="nav-button">Carburant</a>
+                <a href="{% url 'rapports:rapports_index' %}" class="nav-button">Rapports</a>
+                {% if request.user.is_staff %}
+                <a href="{% url 'dashboard:tracking_map' %}" class="nav-button">Suivi GPS</a>
+                {% endif %}
+                <a href="{% url 'admin:index' %}" class="nav-button nav-muted">Admin</a>
+                <div class="toggle-group">
+                    <a href="?{% if request.GET.compact %}compact=1{% endif %}" class="toggle-button {% if not request.GET.dark %}active{% endif %}">Clair</a>
+                    <a href="?dark=1{% if request.GET.compact %}&compact=1{% endif %}" class="toggle-button {% if request.GET.dark %}active{% endif %}">Sombre</a>
+                    <a href="?compact=1{% if request.GET.dark %}&dark=1{% endif %}" class="toggle-button {% if request.GET.compact %}active{% endif %}">Compact</a>
+                </div>
+            </nav>
+        </header>
+
+        <div class="global-search">
+            <form method="get" action="{% url 'dashboard:historique' %}">
+                <input type="text" name="q" placeholder="Recherche globale par immatriculation" list="immatriculations" id="global-search-input">
+                <button type="submit">Rechercher</button>
+            </form>
+            <datalist id="immatriculations"></datalist>
+        </div>
+
+        <button id="back-to-top" class="back-to-top" title="Retour en haut">↑</button>
+
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const backToTop = document.getElementById('back-to-top');
+                const searchInput = document.getElementById('global-search-input');
+                const datalist = document.getElementById('immatriculations');
+                const fullscreenBtn = document.getElementById('fullscreen-btn');
+                const uiResetBtn = document.getElementById('ui-reset-btn');
+                const profileMenuBtn = document.getElementById('profile-menu-btn');
+                const profileDropdown = document.getElementById('profile-dropdown');
+                const notifBtn = document.getElementById('notif-btn');
+                const notifDot = document.getElementById('notif-dot');
+                const publicLinkBtn = document.getElementById('public-link-btn');
+
+                const toggleTop = () => {
+                    if (window.scrollY > 200) {
+                        backToTop.classList.add('show');
+                    } else {
+                        backToTop.classList.remove('show');
+                    }
+                };
+                toggleTop();
+                window.addEventListener('scroll', toggleTop);
+                backToTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+                let timer;
+                const fetchSuggestions = (value) => {
+                    fetch("{% url 'dashboard:autocomplete_vehicules' %}?q=" + encodeURIComponent(value))
+                        .then((res) => res.json())
+                        .then((items) => {
+                            datalist.innerHTML = '';
+                            items.forEach((item) => {
+                                const option = document.createElement('option');
+                                option.value = item;
+                                datalist.appendChild(option);
+                            });
+                        })
+                        .catch(() => {});
+                };
+                if (searchInput) {
+                    searchInput.addEventListener('input', () => {
+                        clearTimeout(timer);
+                        const value = searchInput.value.trim();
+                        if (!value) return;
+                        timer = setTimeout(() => fetchSuggestions(value), 200);
+                    });
+                }
+
+                if (fullscreenBtn) {
+                    fullscreenBtn.addEventListener('click', () => {
+                        if (!document.fullscreenElement) {
+                            document.documentElement.requestFullscreen().catch(() => {});
+                        } else {
+                            document.exitFullscreen();
+                        }
+                    });
+                }
+
+                const markBadgeSeen = (key) => {
+                    try {
+                        localStorage.setItem('badge_seen_' + key, '1');
+                    } catch (e) {}
+                };
+
+                const applyBadgeState = () => {
+                    document.querySelectorAll('.badge-new').forEach((badge) => {
+                        const key = badge.getAttribute('data-badge-key') || 'default';
+                        let seen = false;
+                        try {
+                            seen = localStorage.getItem('badge_seen_' + key) === '1';
+                        } catch (e) {}
+                        if (seen) {
+                            badge.style.display = 'none';
+                        }
+                    });
+                };
+
+                applyBadgeState();
+
+                document.querySelectorAll('.side-links a').forEach((link) => {
+                    link.addEventListener('click', () => {
+                        const badge = link.querySelector('.badge-new');
+                        if (badge) {
+                            const key = badge.getAttribute('data-badge-key') || 'default';
+                            markBadgeSeen(key);
+                        }
+                    });
+                });
+
+                const badgeResetBtn = document.getElementById('badge-reset-btn');
+                if (badgeResetBtn) {
+                    badgeResetBtn.addEventListener('click', () => {
+                        try {
+                            Object.keys(localStorage).forEach((k) => {
+                                if (k.startsWith('badge_seen_')) {
+                                    localStorage.removeItem(k);
+                                }
+                            });
+                        } catch (e) {}
+                        applyBadgeState();
+                    });
+                }
+
+                const sidebarToggle = document.getElementById('sidebar-toggle');
+                if (sidebarToggle) {
+                    sidebarToggle.addEventListener('click', () => {
+                        document.body.classList.toggle('sidebar-collapsed');
+                        try {
+                            localStorage.setItem('sidebar_collapsed', document.body.classList.contains('sidebar-collapsed') ? '1' : '0');
+                        } catch (e) {}
+                    });
+                }
+
+                if (uiResetBtn) {
+                    uiResetBtn.addEventListener('click', () => {
+                        try {
+                            localStorage.removeItem('sidebar_collapsed');
+                            Object.keys(localStorage).forEach((k) => {
+                                if (k.startsWith('badge_seen_')) {
+                                    localStorage.removeItem(k);
+                                }
+                            });
+                        } catch (e) {}
+                        window.location.href = window.location.pathname;
+                    });
+                }
+
+                if (profileMenuBtn && profileDropdown) {
+                    profileMenuBtn.addEventListener('click', (event) => {
+                        event.stopPropagation();
+                        const isOpen = profileDropdown.classList.toggle('show');
+                        profileMenuBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                    });
+                    document.addEventListener('click', () => {
+                        profileDropdown.classList.remove('show');
+                        profileMenuBtn.setAttribute('aria-expanded', 'false');
+                    });
+                }
+
+                if (publicLinkBtn) {
+                    publicLinkBtn.addEventListener('click', () => {
+                        const endpoint = publicLinkBtn.getAttribute('data-endpoint');
+                        if (!endpoint) return;
+                        fetch(endpoint)
+                            .then((res) => res.json())
+                            .then((data) => {
+                                if (!data.url) {
+                                    alert("Token public non configuré dans settings.");
+                                    return;
+                                }
+                                if (navigator.clipboard && navigator.clipboard.writeText) {
+                                    navigator.clipboard.writeText(data.url).then(() => {
+                                        publicLinkBtn.textContent = "Lien copié";
+                                        setTimeout(() => {
+                                            publicLinkBtn.textContent = "Copier lien public";
+                                        }, 1800);
+                                    });
+                                } else {
+                                    window.prompt("Copier le lien:", data.url);
+                                }
+                            })
+                            .catch(() => {
+                                alert("Impossible de récupérer le lien.");
+                            });
+                    });
+                }
+
+                if (notifBtn && notifDot) {
+                    const key = 'notif_seen';
+                    try {
+                        if (localStorage.getItem(key) === '1') {
+                            notifDot.classList.add('hidden');
+                        }
+                    } catch (e) {}
+                    notifBtn.addEventListener('click', () => {
+                        notifDot.classList.add('hidden');
+                        try {
+                            localStorage.setItem(key, '1');
+                        } catch (e) {}
+                    });
+                }
+
+                document.addEventListener('fullscreenchange', () => {
+                    if (document.fullscreenElement) {
+                        document.body.classList.add('fullscreen');
+                    } else {
+                        document.body.classList.remove('fullscreen');
+                    }
+                });
+
+                try {
+                    if (localStorage.getItem('sidebar_collapsed') === '1') {
+                        document.body.classList.add('sidebar-collapsed');
+                    }
+                } catch (e) {}
+            });
+        </script>
+
+        {% block content %}
+        {% endblock %}
+
+        <footer class="page-footer">
+            <div class="footer-left">
+                <strong>Gestion de Flotte</strong>
+                <span>Suivi des opérations et performance.</span>
+            </div>
+            <div class="footer-right">
+                <a href="{% url 'carburant:rapport_carburant_pdf' %}">Rapport carburant</a>
+                <a href="{% url 'huile:rapport_huile_pdf' %}">Rapport huile</a>
+                <a href="{% url 'rapports:interventions_csv' %}">Export CSV</a>
+                <a href="{% url 'rapports:interventions_pdf' %}">Export PDF</a>
+                <a href="{% url 'rapports:carburant_csv' %}">CSV carburant</a>
+                <a href="{% url 'rapports:huile_csv' %}">CSV huile</a>
+            </div>
+        </footer>
+        </div>
+    </div>
+</body>
+</html>

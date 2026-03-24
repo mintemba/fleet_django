@@ -1,0 +1,39 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Modifier Huile Moteur{% endblock %}
+
+{% block content %}
+<div class="oil-header">
+    <div>
+        <h2>Modifier une entrée d'huile moteur</h2>
+        <p class="muted">Mettez à jour les informations et l'immatriculation si nécessaire.</p>
+    </div>
+    <a href="{% url 'huile:liste_huile' %}" class="button button-muted">Retour au suivi</a>
+</div>
+
+<form method="post" class="form-card oil-card oil-form">
+    {% csrf_token %}
+    <div class="form-grid oil-grid">
+        <div class="form-field">
+            <label for="{{ form.vehicule.id_for_label }}">{{ form.vehicule.label }}</label>
+            {{ form.vehicule }}
+        </div>
+        <div class="form-field">
+            <label for="{{ form.immatriculation.id_for_label }}">{{ form.immatriculation.label }}</label>
+            {{ form.immatriculation }}
+        </div>
+        <div class="form-field">
+            <label for="{{ form.quantite_litre.id_for_label }}">{{ form.quantite_litre.label }}</label>
+            {{ form.quantite_litre }}
+        </div>
+        <div class="form-field">
+            <label for="{{ form.motif.id_for_label }}">{{ form.motif.label }}</label>
+            {{ form.motif }}
+        </div>
+    </div>
+    <div class="form-actions">
+        <button type="submit">Enregistrer</button>
+        <a href="{% url 'huile:liste_huile' %}" class="button button-muted">Annuler</a>
+    </div>
+</form>
+{% endblock %}

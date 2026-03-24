@@ -1,0 +1,395 @@
+{% extends "base.html" %}
+
+{% block title %}Huile moteur{% endblock %}
+
+{% block content %}
+<div class="oil-hero">
+    <div>
+        <h2>Suivi des huiles à moteur</h2>
+    <p class="muted">Tableau mensuel, stock et historique des consommations. Saisie en litres.</p>
+    </div>
+    <div class="oil-actions">
+        <a href="{% url 'huile:ajouter_huile' %}" class="button">Ajouter Huile</a>
+        <button type="button" class="button button-muted" id="print-huile">Imprimer le tableau</button>
+        <button type="button" class="button" id="add-row">Ajouter une ligne</button>
+    </div>
+</div>
+
+<div class="oil-stats">
+    <div class="oil-card">
+        <span class="chip">Total consommation</span>
+        <div class="oil-stat">{{ total_litres }} L</div>
+        <p class="muted">Somme des consommations enregistrées.</p>
+    </div>
+    <div class="oil-card">
+        <span class="chip">Dernier stock</span>
+        {% if dernier_stock %}
+            <div class="oil-stat {% if dernier_stock.nouveau_stock and dernier_stock.nouveau_stock < low_stock_threshold %}alerte{% endif %}">
+                {{ dernier_stock.nouveau_stock|default:"-" }} L
+            </div>
+            <p class="muted">Mois : {{ dernier_stock.month_label }}</p>
+            <p class="muted">Ancien : {{ dernier_stock.ancien_stock|default:"-" }} L · Achetée : {{ dernier_stock.qte_achetee|default:"-" }} L</p>
+        {% else %}
+            <div class="oil-stat">-</div>
+            <p class="muted">Aucun stock enregistré.</p>
+        {% endif %}
+    </div>
+    <div class="oil-card">
+        <span class="chip">Export</span>
+        <p class="muted">Fichier Excel conforme au modèle.</p>
+        <a href="{% url 'huile:suivi_export_excel' %}?month={{ selected_month }}" class="button">Exporter Excel</a>
+    </div>
+</div>
+
+{% if error %}
+<div class="alerte">{{ error }}</div>
+{% endif %}
+
+<div class="form-card">
+    <p class="muted">Les champs ci-dessous sont volontairement vides pour une saisie manuelle au jour le jour.</p>
+</div>
+
+<div class="sheet-print">
+<form method="post" class="sheet-form" id="sheet-form">
+    {% csrf_token %}
+    <div class="form-grid sheet-header">
+        <div>
+            <label for="month_label">Mois</label>
+            <select id="month_label" name="month_label">
+                <option value="">Sélectionner</option>
+                {% for label in month_labels %}
+                    <option value="{{ label }}" {% if current_month_label == label %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="sheet-actions">
+            <button type="submit" id="submit-sheet">Enregistrer le tableau</button>
+        </div>
+    </div>
+
+    <div class="sheet-summary">
+        <div>
+            <label for="qte_achetee_global">Qté achetée / livrée (L)</label>
+            <input type="number" step="0.1" id="qte_achetee_global" name="qte_achetee_global" placeholder="Litres">
+        </div>
+        <div>
+            <label for="ancien_stock_global">Ancien stock (L)</label>
+            <input type="number" step="0.1" id="ancien_stock_global" name="ancien_stock_global" placeholder="Litres">
+        </div>
+        <div>
+            <label for="nouveau_stock_global">Nouveau stock (L)</label>
+            <input type="number" step="0.1" id="nouveau_stock_global" name="nouveau_stock_global" placeholder="Auto" readonly>
+        </div>
+        <div class="sheet-total">
+            <span>Total utilisé :</span>
+            <strong id="total-utilise">0</strong>
+        </div>
+        <div class="sheet-total">
+            <span>Vidange régulière :</span>
+            <strong id="total-reguliere">0</strong>
+        </div>
+        <div class="sheet-total">
+            <span>Vidange réparation :</span>
+            <strong id="total-reparation">0</strong>
+        </div>
+        <div class="sheet-total">
+            <span>Complément niveau :</span>
+            <strong id="total-complement">0</strong>
+        </div>
+        <div class="sheet-warning" id="stock-warning">Stock bas</div>
+    </div>
+
+    <div class="table-wrap">
+    <table class="table sheet-table" id="sheet-table">
+        <thead>
+            <tr>
+                <th>N° Immatriculation</th>
+                <th colspan="3">Type de vidange</th>
+                <th>Qté utilisée</th>
+            </tr>
+            <tr>
+                <th></th>
+                <th>Vidange régulière (L)</th>
+                <th>Vidange après réparation (L)</th>
+                <th>Complément de niveau (L)</th>
+                <th>Qté totale (L)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for i in "12345678910" %}
+            <tr class="sheet-row">
+                <td>
+                    <div class="cell-stack">
+                        <input type="text" name="immatriculation" placeholder="Ex: LT-123-AB">
+                        <div class="row-error">Immatriculation obligatoire quand des litres sont saisis.</div>
+                        <button type="button" class="action-btn action-delete remove-row">Supprimer</button>
+                    </div>
+                </td>
+                <td><input type="number" name="vidange_reguliere" step="0.1" placeholder="Litres" class="qte-part"></td>
+                <td><input type="number" name="vidange_reparation" step="0.1" placeholder="Litres" class="qte-part"></td>
+                <td><input type="number" name="complement_niveau" step="0.1" placeholder="Litres" class="qte-part"></td>
+                <td><input type="number" name="qte_utilisee" step="0.1" placeholder="Auto" class="qte-utilisee" readonly></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</form>
+</div>
+
+<div class="section-block">
+    <div class="toolbar">
+        <h2>Historique des suivis mensuels</h2>
+        <form method="get" class="inline-form">
+            <label for="filter-month" class="filter-label">Filtrer par mois</label>
+            <select id="filter-month" name="month">
+                <option value="">Tous</option>
+                {% for label in month_labels %}
+                    <option value="{{ label }}" {% if selected_month == label %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit">Appliquer</button>
+            <a href="{% url 'huile:suivi_export_excel' %}?month={{ selected_month }}" class="button">Exporter Excel</a>
+            <a href="{% url 'huile:suivi_export_pdf' %}?month={{ selected_month }}" class="button button-muted">Exporter PDF</a>
+        </form>
+    </div>
+
+    <div class="table-wrap">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Mois</th>
+                <th>Immatriculation</th>
+                <th>Vidange régulière (L)</th>
+                <th>Vidange réparation (L)</th>
+                <th>Complément niveau (L)</th>
+                <th>Qté totale (L)</th>
+                <th>Qté achetée</th>
+                <th>Ancien stock</th>
+                <th>Nouveau stock</th>
+                <th>Saisi le</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in suivis %}
+            <tr>
+                <td>{{ item.row.month_label }}</td>
+                <td>{{ item.row.immatriculation }}</td>
+                <td>{{ item.row.vidange_reguliere }}</td>
+                <td>{{ item.row.vidange_reparation }}</td>
+                <td>{{ item.row.complement_niveau }}</td>
+                <td>{{ item.row.qte_utilisee|default:"-" }}</td>
+                <td>{% if item.stock %}{{ item.stock.qte_achetee|default:"-" }}{% else %}-{% endif %}</td>
+                <td>{% if item.stock %}{{ item.stock.ancien_stock|default:"-" }}{% else %}-{% endif %}</td>
+                <td>{% if item.stock %}{{ item.stock.nouveau_stock|default:"-" }}{% else %}-{% endif %}</td>
+                <td>{{ item.row.created_at|date:"d/m/Y H:i" }}</td>
+                <td class="cell-actions">
+                    <form method="post" action="{% url 'huile:suivi_delete' item.row.pk %}" class="inline-form" onsubmit="return confirm('Supprimer cette saisie ?');">
+                        {% csrf_token %}
+                        <button type="submit" class="action-btn action-delete">Supprimer</button>
+                    </form>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="11">Aucune saisie pour le moment.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+
+<div class="section-block">
+    <h2>Historique des huiles moteur</h2>
+    <div class="toolbar">
+        <span class="chip">Consommation huile</span>
+    </div>
+
+    <div class="total">Total litres : {{ total_litres }} L</div>
+
+    <div class="table-wrap">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Véhicule</th>
+                <th>Immatriculation</th>
+                <th>Date</th>
+                <th>Litres</th>
+                <th>Motif</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for huile in huiles %}
+            <tr>
+                <td>{{ huile.vehicule }}</td>
+                <td>{{ huile.immatriculation|default:"-" }}</td>
+                <td>{{ huile.date|date:"d/m/Y" }}</td>
+                <td>{{ huile.quantite_litre }}</td>
+                <td>{{ huile.get_motif_display }}</td>
+                <td class="cell-actions">
+                    <a href="{% url 'huile:huile_update' huile.pk %}" class="action-btn">Modifier</a>
+                    <form method="post" action="{% url 'huile:huile_delete' huile.pk %}" class="inline-form" onsubmit="return confirm('Supprimer cette entrée huile ?');">
+                        {% csrf_token %}
+                        <button type="submit" class="action-btn action-delete">Supprimer</button>
+                    </form>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="6">Aucune donnée enregistrée.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const printBtn = document.getElementById('print-huile');
+        const addRowBtn = document.getElementById('add-row');
+        const tableBody = document.querySelector('#sheet-table tbody');
+        const qteAchetee = document.getElementById('qte_achetee_global');
+        const ancienStock = document.getElementById('ancien_stock_global');
+        const nouveauStock = document.getElementById('nouveau_stock_global');
+        const totalUtilise = document.getElementById('total-utilise');
+        const totalReguliere = document.getElementById('total-reguliere');
+        const totalReparation = document.getElementById('total-reparation');
+        const totalComplement = document.getElementById('total-complement');
+        const stockWarning = document.getElementById('stock-warning');
+        const submitBtn = document.getElementById('submit-sheet');
+
+        const parseNum = (value) => {
+            const n = parseFloat(value);
+            return Number.isFinite(n) ? n : 0;
+        };
+
+        const updateStock = () => {
+            let total = 0;
+            let totalReg = 0;
+            let totalRep = 0;
+            let totalComp = 0;
+            let hasImmatErrors = false;
+            if (tableBody) {
+                tableBody.querySelectorAll('.sheet-row').forEach((row) => {
+                    const parts = row.querySelectorAll('.qte-part');
+                    let rowTotal = 0;
+                    let hasValue = false;
+                    const regVal = parts[0] ? parseNum(parts[0].value) : 0;
+                    const repVal = parts[1] ? parseNum(parts[1].value) : 0;
+                    const compVal = parts[2] ? parseNum(parts[2].value) : 0;
+                    totalReg += regVal;
+                    totalRep += repVal;
+                    totalComp += compVal;
+                    parts.forEach((input) => {
+                        if (input.value !== '') {
+                            hasValue = true;
+                        }
+                        rowTotal += parseNum(input.value);
+                    });
+                    const totalInput = row.querySelector('.qte-utilisee');
+                    if (totalInput) {
+                        totalInput.value = hasValue ? rowTotal.toFixed(2) : '';
+                    }
+                    total += rowTotal;
+
+                    const immatInput = row.querySelector('input[name="immatriculation"]');
+                    const immatValue = immatInput ? immatInput.value.trim() : '';
+                    const errorEl = row.querySelector('.row-error');
+                    const hasLitres = rowTotal > 0;
+                    if (hasLitres && !immatValue) {
+                        hasImmatErrors = true;
+                        row.classList.add('row-invalid');
+                        if (errorEl) errorEl.classList.add('show');
+                    } else {
+                        row.classList.remove('row-invalid');
+                        if (errorEl) errorEl.classList.remove('show');
+                    }
+                });
+            }
+            const achat = parseNum(qteAchetee ? qteAchetee.value : 0);
+            const ancien = parseNum(ancienStock ? ancienStock.value : 0);
+            const nouveau = ancien + achat - total;
+            if (nouveauStock) {
+                nouveauStock.value = Number.isFinite(nouveau) ? nouveau.toFixed(2) : '';
+            }
+            if (totalUtilise) {
+                totalUtilise.textContent = total.toFixed(2);
+            }
+            if (totalReguliere) {
+                totalReguliere.textContent = totalReg.toFixed(2);
+            }
+            if (totalReparation) {
+                totalReparation.textContent = totalRep.toFixed(2);
+            }
+            if (totalComplement) {
+                totalComplement.textContent = totalComp.toFixed(2);
+            }
+            if (stockWarning) {
+                if (nouveau < 0) {
+                    stockWarning.textContent = 'Stock négatif : enregistrement bloqué';
+                    stockWarning.classList.add('show');
+                } else if (nouveau < 10) {
+                    stockWarning.textContent = 'Stock bas';
+                    stockWarning.classList.add('show');
+                } else {
+                    stockWarning.classList.remove('show');
+                }
+            }
+            if (submitBtn) {
+                submitBtn.disabled = nouveau < 0 || hasImmatErrors;
+            }
+        };
+
+        const attachRemoveHandler = (row) => {
+            const btn = row.querySelector('.remove-row');
+            if (!btn) return;
+            btn.addEventListener('click', () => {
+                if (tableBody.querySelectorAll('.sheet-row').length > 1) {
+                    row.remove();
+                } else {
+                    row.querySelectorAll('input').forEach((input) => {
+                        input.value = '';
+                    });
+                }
+                updateStock();
+            });
+        };
+
+        if (printBtn) {
+            printBtn.addEventListener('click', () => window.print());
+        }
+        if (addRowBtn && tableBody) {
+            addRowBtn.addEventListener('click', () => {
+                const firstRow = tableBody.querySelector('.sheet-row');
+                if (!firstRow) return;
+                const newRow = firstRow.cloneNode(true);
+                newRow.querySelectorAll('input').forEach((input) => {
+                    input.value = '';
+                });
+                tableBody.appendChild(newRow);
+                attachRemoveHandler(newRow);
+                updateStock();
+            });
+        }
+        if (tableBody) {
+            tableBody.querySelectorAll('.sheet-row').forEach((row) => {
+                attachRemoveHandler(row);
+                row.querySelectorAll('input').forEach((input) => {
+                    input.addEventListener('input', updateStock);
+                });
+            });
+        }
+        if (qteAchetee) qteAchetee.addEventListener('input', updateStock);
+        if (ancienStock) ancienStock.addEventListener('input', updateStock);
+        updateStock();
+    });
+</script>
+{% endblock %}
+
+
+
+

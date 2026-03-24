@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Rapport Huile Moteur{% endblock %}
+
+{% block content %}
+<h2>Rapport Huile Moteur</h2>
+<table class="table">
+    <thead>
+        <tr>
+            <th>Véhicule</th>
+            <th>Date</th>
+            <th>Litres</th>
+            <th>Motif</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for h in huiles %}
+        <tr>
+            <td>{{ h.vehicule }}</td>
+            <td>{{ h.date }}</td>
+            <td>{{ h.quantite_litre }}</td>
+            <td>{{ h.get_motif_display }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="4">Aucune donnée disponible</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

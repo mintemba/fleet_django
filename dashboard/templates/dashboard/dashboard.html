@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard Flotte{% endblock %}
+
+{% block content %}
+<h2><span class="section-icon icon-fleet"></span>Dashboard de la flotte</h2>
+
+<div>
+    <a href="{% url 'carburant:rapport_carburant_pdf' %}" class="button">Rapport carburant (PDF)</a>
+    <a href="{% url 'huile:rapport_huile_pdf' %}" class="button">Rapport huile (PDF)</a>
+    <a href="{% url 'rapports:interventions_csv' %}" class="button">Export interventions (CSV)</a>
+    <a href="{% url 'rapports:carburant_csv' %}" class="button">Export carburant (CSV)</a>
+    <a href="{% url 'rapports:huile_csv' %}" class="button">Export huile (CSV)</a>
+    <a href="{% url 'rapports:interventions_pdf' %}?vehicule={{ vehicule_filter }}" class="button">Export interventions (PDF)</a>
+</div>
+
+<div class="stat-grid">
+    <div class="card">
+        <div class="badge"><span class="icon-dot icon-fleet"></span>Parc actif</div>
+        <h2>{{ total_vehicules }}</h2>
+        <p>Véhicules</p>
+        <div class="card-meta">
+            <span>Mise à jour instantanée</span>
+            <span class="badge badge-muted">OK</span>
+        </div>
+    </div>
+    <div class="card">
+        <div class="badge badge-accent"><span class="icon-dot icon-tools"></span>Suivi opérations</div>
+        <h2>{{ total_interventions }}</h2>
+        <p>Interventions{% if type_filter %} (filtrées){% endif %}</p>
+        <div class="card-meta">
+            <span>Historique disponible</span>
+            <span class="badge badge-muted">Live</span>
+        </div>
+    </div>
+    <div class="card">
+        <div class="badge"><span class="icon-dot icon-tools"></span>Coûts</div>
+        <h2>{{ total_cout }}</h2>
+        <p>Total coûts{% if type_filter or vehicule_filter %} (filtrés){% endif %}</p>
+        <div class="card-meta">
+            <span>Global : {{ total_cout_all }}</span>
+            <span class="badge badge-muted">FCFA</span>
+        </div>
+    </div>
+    <div class="card">
+        <div class="badge"><span class="icon-dot icon-oil"></span>Consommation</div>
+        <h2>{{ total_huile }}</h2>
+        <p>Litres d'huile <a href="{% url 'huile:liste_huile' %}">Voir détail</a></p>
+        <div class="card-meta">
+            <span>Suivi huile moteur</span>
+            <span class="badge badge-accent">PDF</span>
+        </div>
+    </div>
+    <div class="card">
+        <div class="badge"><span class="icon-dot icon-fuel"></span>Carburant</div>
+        <h2>{{ total_carburant }}</h2>
+        <p>Litres de carburant <a href="{% url 'carburant:carburant_list' %}">Voir détail</a></p>
+        <div class="card-meta">
+            <span>Historique filtrable</span>
+            <span class="badge badge-accent">PDF</span>
+        </div>
+    </div>
+</div>
+
+<section class="section-block">
+    <h2><span class="section-icon icon-tools"></span>Dernières interventions</h2>
+    <div class="filter-row">
+        <span class="filter-label">Filtre rapide :</span>
+        <a href="{% url 'dashboard:dashboard' %}" class="badge-link {% if not type_filter %}badge-active{% endif %}">
+            Toutes
+        </a>
+        <a href="{% url 'dashboard:dashboard' %}?type=Reparation" class="badge-link {% if type_filter == 'Reparation' %}badge-active{% endif %}">
+            Réparation
+        </a>
+        <a href="{% url 'dashboard:dashboard' %}?type=Maintenance" class="badge-link {% if type_filter == 'Maintenance' %}badge-active{% endif %}">
+            Maintenance
+        </a>
+        <a href="{% url 'dashboard:dashboard' %}?type=Carburant" class="badge-link {% if type_filter == 'Carburant' %}badge-active{% endif %}">
+            Carburant
+        </a>
+    </div>
+    <div class="filter-row">
+        <span class="filter-label">Véhicule :</span>
+        <form method="get" class="inline-form">
+            {% if type_filter %}
+                <input type="hidden" name="type" value="{{ type_filter }}">
+            {% endif %}
+            <select name="vehicule">
+                <option value="" {% if not vehicule_filter %}selected{% endif %}>Tous</option>
+                {% for v in vehicules_filter_list %}
+                    <option value="{{ v }}" {% if vehicule_filter == v %}selected{% endif %}>{{ v }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="button">Appliquer</button>
+        </form>
+        <a href="{% url 'dashboard:dashboard' %}" class="badge-link">Réinitialiser</a>
+    </div>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Véhicule</th>
+                <th>Type</th>
+                <th>Date</th>
+                <th>Coût</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for intervention in recent_interventions %}
+            <tr>
+                <td>{{ intervention.vehicule.immatriculation }}</td>
+                <td>{{ intervention.get_type_intervention_display }}</td>
+                <td>{{ intervention.date_intervention|date:"d/m/Y" }}</td>
+                <td>{{ intervention.cout }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4">Aucune intervention récente.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+<section class="section-block">
+    <h2><span class="section-icon icon-fleet"></span>Derniers véhicules ajoutés</h2>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Immatriculation</th>
+                <th>Marque</th>
+                <th>Modèle</th>
+                <th>Type</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for vehicule in recent_vehicules %}
+            <tr>
+                <td>{{ vehicule.immatriculation }}</td>
+                <td>{{ vehicule.marque }}</td>
+                <td>{{ vehicule.modele }}</td>
+                <td>{{ vehicule.get_type_vehicule_display }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4">Aucun véhicule récent.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+<section class="section-block">
+    <h2><span class="section-icon icon-tools"></span>Top 5 véhicules les plus sollicités</h2>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Véhicule</th>
+                <th>Nombre d'interventions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in top_vehicules %}
+            <tr>
+                <td>{{ row.vehicule__immatriculation }}</td>
+                <td>{{ row.total }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="2">Aucune donnée disponible.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+<section class="section-block">
+    <h2><span class="section-icon icon-fleet"></span>Tendance sur 7 jours</h2>
+    <div class="sparkline-card">
+        <div class="sparkline-meta">
+            <span>Interventions récentes</span>
+            <span class="badge badge-muted">Max : {{ spark_max }}</span>
+        </div>
+        <svg class="sparkline" viewBox="0 0 180 48" preserveAspectRatio="none">
+            <polyline points="{{ spark_points }}" fill="none" stroke="currentColor" stroke-width="3" />
+        </svg>
+    </div>
+</section>
+
+<section class="section-block">
+    <h2><span class="section-icon icon-tools"></span>Répartition par type</h2>
+    <div class="bar-chart">
+        {% for row in type_stats %}
+        <div class="bar-row">
+            <div class="bar-label">{{ row.label }}</div>
+            <div class="bar-track">
+                <div class="bar-fill" style="width: {{ row.percent }}%;"></div>
+            </div>
+            <div class="bar-value">{{ row.total }}</div>
+        </div>
+        {% empty %}
+        <p>Aucune donnée disponible.</p>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="section-block">
+    <h2><span class="section-icon icon-fuel"></span>Consommation carburant</h2>
+    <div class="bar-chart">
+        {% for row in carburant_stats %}
+        <div class="bar-row">
+            <div class="bar-label">{{ row.label }}</div>
+            <div class="bar-track">
+                <div class="bar-fill" style="width: {{ row.percent }}%;"></div>
+            </div>
+            <div class="bar-value">{{ row.total|floatformat:2 }} L</div>
+        </div>
+        {% empty %}
+        <p>Aucune donnée disponible.</p>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="section-block">
+    <h2><span class="section-icon icon-oil"></span>Consommation huile</h2>
+    <div class="bar-chart">
+        {% for row in huile_stats %}
+        <div class="bar-row">
+            <div class="bar-label">{{ row.label }}</div>
+            <div class="bar-track">
+                <div class="bar-fill" style="width: {{ row.percent }}%;"></div>
+            </div>
+            <div class="bar-value">{{ row.total|floatformat:2 }} L</div>
+        </div>
+        {% empty %}
+        <p>Aucune donnée disponible.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

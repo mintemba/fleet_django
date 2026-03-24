@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+
+{% block title %}Journal des exports{% endblock %}
+
+{% block content %}
+<div class="log-page">
+<h2>Journal des exports</h2>
+<div class="toolbar">
+    <a class="button" href="{% url 'dashboard:exports_purge_log' %}">Voir journal des purges</a>
+    <span class="chip">Journal exports</span>
+</div>
+
+{% if status %}
+    <div class="stat">
+        {% if status == "code_sent" %}
+            Code envoyé par email.
+        {% elif status == "purged" %}
+            Purge partielle effectuée.
+        {% elif status == "purged_all" %}
+            Purge totale effectuée.
+        {% else %}
+            Succès : {{ status }}
+        {% endif %}
+    </div>
+{% endif %}
+{% if error %}
+    <div class="alerte">
+        {% if error == "token_invalid" %}
+            Token invalide.
+        {% elif error == "token_not_configured" %}
+            Token non configuré.
+        {% elif error == "confirm_invalid" %}
+            Confirmation invalide.
+        {% elif error == "email_failed" %}
+            Échec d’envoi d’email.
+        {% elif error == "no_email" %}
+            Aucun email défini pour l’utilisateur.
+        {% elif error == "code_missing" %}
+            Code manquant.
+        {% elif error == "code_invalid" %}
+            Code invalide.
+        {% elif error == "code_expired" %}
+            Code expiré (10 minutes).
+        {% elif error == "read_only" %}
+            Mode lecture seule activé.
+        {% else %}
+            Erreur : {{ error }}
+        {% endif %}
+    </div>
+{% endif %}
+{% if generated %}
+    <div class="stat">Hash généré : {{ generated }}</div>
+{% endif %}
+{% if read_only %}
+    <div class="alerte">Mode lecture seule activé : purge désactivée.</div>
+{% endif %}
+
+<form method="get" class="form-card">
+    <div class="form-grid">
+        <div>
+            <label for="date">Date (YYYY-MM-DD)</label>
+            <input id="date" name="date" type="date" value="{{ date_filter }}">
+        </div>
+        <div>
+            <label for="type">Type d'export</label>
+            <select id="type" name="type">
+                <option value="" {% if not type_filter %}selected{% endif %}>Tous</option>
+                {% for t in types %}
+                    <option value="{{ t }}" {% if type_filter == t %}selected{% endif %}>{{ t }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+    <div class="form-actions">
+        <button type="submit">Filtrer</button>
+        <a class="button" href="{% url 'dashboard:exports_log' %}">Réinitialiser</a>
+        <a class="button" href="{% url 'dashboard:exports_log_download' %}">Télécharger le log</a>
+        <a class="button" href="{% url 'dashboard:exports_log_csv' %}?date={{ date_filter }}&type={{ type_filter }}">Export CSV</a>
+        <a class="button" href="{% url 'dashboard:exports_log_json' %}?date={{ date_filter }}&type={{ type_filter }}">Export JSON</a>
+    </div>
+</form>
+
+<div class="stat">
+    Total lignes : {{ total_lines }} | Taille : {{ file_size }} octets
+</div>
+
+<form method="post" action="{% url 'dashboard:exports_log_purge' %}" class="form-card">
+    {% csrf_token %}
+    <label for="token">Mot de passe purge</label>
+    <input id="token" name="token" type="password" placeholder="Token">
+    <button type="submit" {% if read_only %}disabled{% endif %}>Purger (10 000 lignes)</button>
+</form>
+
+<form method="post" action="{% url 'dashboard:exports_log_purge_all' %}" class="form-card">
+    {% csrf_token %}
+    <label for="token_all">Mot de passe purge totale</label>
+    <input id="token_all" name="token" type="password" placeholder="Token">
+    <label for="code">Code email</label>
+    <input id="code" name="code" type="text" placeholder="000000">
+    <label for="confirm">Confirmation</label>
+    <input id="confirm" name="confirm" type="text" placeholder="Tapez DELETE">
+    <button type="submit" {% if read_only %}disabled{% endif %}>Vider complètement</button>
+</form>
+
+<form method="post" action="{% url 'dashboard:exports_log_send_code' %}" class="form-card">
+    {% csrf_token %}
+    <button type="submit" {% if read_only %}disabled{% endif %}>Envoyer code email</button>
+</form>
+
+<div class="stat">
+    <strong>Nouveau token :</strong> utilise l'outil “Générer token” ci-dessous pour obtenir un hash SHA256 à coller dans les settings.
+</div>
+
+<form method="post" action="{% url 'dashboard:exports_log_generate_token' %}" class="form-card">
+    {% csrf_token %}
+    <label for="new_token">Nouveau mot de passe</label>
+    <input id="new_token" name="new_token" type="password" placeholder="Mot de passe">
+    <button type="submit">Générer token</button>
+</form>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const status = "{{ status }}";
+        const error = "{{ error }}";
+        const generated = "{{ generated }}";
+        const showToast = (message) => {
+            const toast = document.createElement('div');
+            toast.className = 'toast show';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                toast.remove();
+            }, 3000);
+        };
+        if (status) showToast("Succès : " + status);
+        if (error) showToast("Erreur : " + error);
+        if (generated) showToast("Hash généré.");
+
+        if (status || error || generated) {
+            setTimeout(() => {
+                window.location.href = "{% url 'dashboard:exports_log' %}";
+            }, 2000);
+        }
+
+        const purgeForm = document.querySelector('form[action$="exports/purge/"]');
+        const purgeAllForm = document.querySelector('form[action$="exports/purge_all/"]');
+        const generateForm = document.querySelector('form[action$="exports/generate_token/"]');
+        if (purgeForm) {
+            purgeForm.addEventListener('submit', function (e) {
+                if (!confirm('Confirmer la purge des anciennes lignes ?')) {
+                    e.preventDefault();
+                }
+            });
+        }
+        if (purgeAllForm) {
+            purgeAllForm.addEventListener('submit', function (e) {
+                if (!confirm('Cette action supprime tout le journal. Continuer ?')) {
+                    e.preventDefault();
+                }
+            });
+        }
+        if (generateForm) {
+            generateForm.addEventListener('submit', function (e) {
+                if (!confirm('Générer un nouveau hash ?')) {
+                    e.preventDefault();
+                }
+            });
+        }
+
+        if (purgeAllForm) {
+            purgeAllForm.addEventListener('submit', function (e) {
+                const btn = purgeAllForm.querySelector('button[type="submit"]');
+                if (!btn) return;
+                btn.disabled = true;
+                let seconds = 5;
+                const original = btn.textContent;
+                btn.textContent = `Attente ${seconds}s...`;
+                const interval = setInterval(() => {
+                    seconds -= 1;
+                    if (seconds <= 0) {
+                        clearInterval(interval);
+                        btn.textContent = original;
+                        btn.disabled = false;
+                    } else {
+                        btn.textContent = `Attente ${seconds}s...`;
+                    }
+                }, 1000);
+            });
+        }
+    });
+</script>
+
+<div class="table-wrap">
+<table class="table log-table">
+    <thead>
+        <tr>
+            <th>Date/Heure</th>
+            <th>Type</th>
+            <th>Chemin</th>
+            <th>Paramètres</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in logs %}
+        <tr>
+            <td>{{ row.ts }}</td>
+            <td>{{ row.kind }}</td>
+            <td>{{ row.path }}</td>
+            <td>{{ row.params }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="4">Aucun export trouvé.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+
+<div class="pagination">
+    {% if page_num > 1 %}
+        <a class="badge-link" href="{% url 'dashboard:exports_log' %}?page={{ page_num|add:-1 }}&date={{ date_filter }}&type={{ type_filter }}">Précédent</a>
+    {% endif %}
+    <span>Page {{ page_num }} / {{ total_pages }}</span>
+    {% if page_num < total_pages %}
+        <a class="badge-link" href="{% url 'dashboard:exports_log' %}?page={{ page_num|add:1 }}&date={{ date_filter }}&type={{ type_filter }}">Suivant</a>
+    {% endif %}
+    </div>
+</div>
+{% endblock %}

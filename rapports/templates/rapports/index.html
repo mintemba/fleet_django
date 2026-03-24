@@ -1,0 +1,55 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Rapports{% endblock %}
+
+{% block content %}
+<h2>Rapports & Exports</h2>
+
+<form method="get" class="form-card">
+    <div class="form-grid">
+        <div>
+            <label for="period">Période rapide</label>
+            <select id="period" name="period">
+                <option value="" {% if not period %}selected{% endif %}>Personnalisé</option>
+                <option value="month" {% if period == 'month' %}selected{% endif %}>30 derniers jours</option>
+                <option value="year" {% if period == 'year' %}selected{% endif %}>12 derniers mois</option>
+            </select>
+        </div>
+        <div>
+            <label for="start">Date début (YYYY-MM-DD)</label>
+            <input id="start" name="start" type="date" value="{{ start }}">
+        </div>
+        <div>
+            <label for="end">Date fin (YYYY-MM-DD)</label>
+            <input id="end" name="end" type="date" value="{{ end }}">
+        </div>
+        <div>
+            <label for="vehicule">Véhicule</label>
+            <select id="vehicule" name="vehicule">
+                <option value="" {% if not vehicule %}selected{% endif %}>Tous</option>
+                {% for v in vehicules %}
+                    <option value="{{ v }}" {% if vehicule == v %}selected{% endif %}>{{ v }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+    <div class="form-actions">
+        <button type="submit">Appliquer</button>
+        <a class="button" href="{% url 'rapports:rapports_index' %}">Réinitialiser</a>
+    </div>
+</form>
+
+<div class="section-block">
+    <h2>Exports</h2>
+    <div class="filter-row">
+        <a class="button" href="{% url 'rapports:rapports_pdf' %}?period={{ period }}&start={{ start }}&end={{ end }}&vehicule={{ vehicule }}">PDF Synthèse</a>
+        <a class="button" href="{% url 'rapports:rapports_csv' %}?period={{ period }}&start={{ start }}&end={{ end }}&vehicule={{ vehicule }}">CSV Synthèse</a>
+        <a class="button" href="{% url 'rapports:interventions_pdf' %}?period={{ period }}&start={{ start }}&end={{ end }}&vehicule={{ vehicule }}">PDF Interventions</a>
+        <a class="button" href="{% url 'rapports:interventions_csv' %}?period={{ period }}&start={{ start }}&end={{ end }}&vehicule={{ vehicule }}">CSV Interventions</a>
+        <a class="button" href="{% url 'rapports:carburant_csv' %}?period={{ period }}&start={{ start }}&end={{ end }}">CSV Carburant</a>
+        <a class="button" href="{% url 'rapports:rapport_carburant_pdf' %}?period={{ period }}&start={{ start }}&end={{ end }}">PDF Carburant</a>
+        <a class="button" href="{% url 'rapports:huile_csv' %}?period={{ period }}&start={{ start }}&end={{ end }}">CSV Huile</a>
+        <a class="button" href="{% url 'rapports:huile_pdf' %}?period={{ period }}&start={{ start }}&end={{ end }}">PDF Huile</a>
+    </div>
+</div>
+{% endblock %}

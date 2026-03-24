@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block title %}Analyse{% endblock %}
+
+{% block content %}
+<h2>Analyse détaillée</h2>
+
+<form method="get" class="form-card">
+    <div class="form-grid">
+        <div>
+            <label for="period">Période rapide</label>
+            <select id="period" name="period">
+                <option value="" {% if not period %}selected{% endif %}>Personnalisé</option>
+                <option value="month" {% if period == 'month' %}selected{% endif %}>30 derniers jours</option>
+                <option value="year" {% if period == 'year' %}selected{% endif %}>12 derniers mois</option>
+            </select>
+        </div>
+        <div>
+            <label for="start">Date début (YYYY-MM-DD)</label>
+            <input id="start" name="start" type="date" value="{{ start }}">
+        </div>
+        <div>
+            <label for="end">Date fin (YYYY-MM-DD)</label>
+            <input id="end" name="end" type="date" value="{{ end }}">
+        </div>
+        <div>
+            <label for="seuil">Seuil alerte (FCFA)</label>
+            <input id="seuil" name="seuil" type="number" min="0" value="{{ seuil }}">
+        </div>
+    </div>
+    <div class="form-actions">
+        <button type="submit">Appliquer</button>
+        <a class="button" href="{% url 'dashboard:analyse' %}">Réinitialiser</a>
+        <a class="button" href="{% url 'dashboard:analyse_pdf' %}?period={{ period }}&start={{ start }}&end={{ end }}&seuil={{ seuil }}">Export PDF</a>
+        <a class="button" href="{% url 'dashboard:analyse_csv' %}?period={{ period }}&start={{ start }}&end={{ end }}&seuil={{ seuil }}">Export CSV</a>
+    </div>
+</form>
+
+<div class="stat-grid">
+    <div class="card">
+        <div class="badge"><span class="icon-dot icon-fleet"></span>Parc</div>
+        <h2>{{ total_vehicules }}</h2>
+        <p>Véhicules</p>
+    </div>
+    <div class="card">
+        <div class="badge badge-accent"><span class="icon-dot icon-tools"></span>Interventions</div>
+        <h2>{{ total_interventions }}</h2>
+        <p>Opérations totales</p>
+    </div>
+    <div class="card">
+        <div class="badge"><span class="icon-dot icon-tools"></span>Coûts</div>
+        <h2>{{ cout_total }}</h2>
+        <p>Coût total</p>
+    </div>
+    <div class="card">
+        <div class="badge badge-accent"><span class="icon-dot icon-tools"></span>Moyenne</div>
+        <h2>{{ cout_moyen }}</h2>
+        <p>Coût moyen</p>
+    </div>
+</div>
+
+<section class="section-block">
+    <h2><span class="section-icon icon-tools"></span>Répartition par type</h2>
+    <div class="table-wrap">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Type</th>
+                <th>Interventions</th>
+                <th>Coût total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in type_rows %}
+            <tr>
+                <td>{{ row.label }}</td>
+                <td>{{ row.total }}</td>
+                <td>{{ row.cout }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="3">Aucune donnée.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</section>
+
+<section class="section-block">
+    <h2><span class="section-icon icon-tools"></span>Intervention la plus coûteuse</h2>
+    {% if top_cout %}
+    <div class="form-card">
+            <p><strong>Véhicule :</strong> {{ top_cout.vehicule.immatriculation }}</p>
+            <p><strong>Type :</strong> {{ top_cout.get_type_intervention_display }}</p>
+            <p><strong>Date :</strong> {{ top_cout.date_intervention|date:"d/m/Y" }}</p>
+            <p><strong>Coût :</strong> {{ top_cout.cout }}</p>
+        </div>
+    {% else %}
+        <p>Aucune intervention enregistrée.</p>
+    {% endif %}
+</section>
+
+<section class="section-block">
+    <h2><span class="section-icon icon-tools"></span>Alertes coûts élevés</h2>
+    <div class="table-wrap">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Véhicule</th>
+                <th>Type</th>
+                <th>Date</th>
+                <th>Coût</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in cout_alerte %}
+            <tr>
+                <td>{{ item.vehicule.immatriculation }}</td>
+                <td>{{ item.get_type_intervention_display }}</td>
+                <td>{{ item.date_intervention|date:"d/m/Y" }}</td>
+                <td>{{ item.cout }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4">Aucune alerte pour le moment.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</section>
+
+<section class="section-block">
+    <h2><span class="section-icon icon-fleet"></span>Coût par véhicule (Top 5)</h2>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Véhicule</th>
+                <th>Coût total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in cout_par_vehicule %}
+            <tr>
+                <td>{{ row.vehicule__immatriculation }}</td>
+                <td>{{ row.total }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="2">Aucune donnée disponible.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+<section class="section-block">
+    <h2><span class="section-icon icon-fleet"></span>Visualisation coût par véhicule</h2>
+    <div class="bar-chart">
+        {% for row in cout_par_vehicule %}
+        <div class="bar-row">
+            <div class="bar-label">{{ row.vehicule__immatriculation }}</div>
+            <div class="bar-track">
+                <div class="bar-fill" style="width: {% widthratio row.total cout_par_vehicule.0.total 100 %}%"></div>
+            </div>
+            <div class="bar-value">{{ row.total }}</div>
+        </div>
+        {% empty %}
+        <p>Aucune donnée disponible.</p>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="section-block">
+    <h2><span class="section-icon icon-tools"></span>Tendance coûts (7 jours)</h2>
+    <div class="bar-chart">
+        {% if couts_7j.max %}
+            {% for v in couts_7j.values %}
+            <div class="bar-row">
+                <div class="bar-label">Jour {{ forloop.counter }}</div>
+                <div class="bar-track">
+                    <div class="bar-fill" style="width: {% widthratio v couts_7j.max 100 %}%"></div>
+                </div>
+                <div class="bar-value">{{ v }}</div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p>Aucune donnée disponible.</p>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

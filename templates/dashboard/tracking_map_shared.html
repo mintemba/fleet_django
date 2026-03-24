@@ -1,0 +1,86 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Suivi GPS partage</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+</head>
+<body class="public-page">
+    <div class="container">
+        <div class="public-hero">
+            <div>
+                <h1>Suivi GPS partage</h1>
+                <p>Vue lecture seule. Mise a jour toutes les 30 secondes.</p>
+            </div>
+            <div class="public-hero-actions">
+                <button type="button" class="button button-muted" id="gps-toggle-btn">Pause</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Carte en direct</h2>
+            <div id="tracking-map" class="tracking-map"></div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const map = L.map('tracking-map').setView([0, 0], 2);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap'
+            }).addTo(map);
+
+            const markers = new Map();
+            let running = true;
+            const toggleBtn = document.getElementById('gps-toggle-btn');
+
+            const fetchPositions = () => {
+                if (!running) return;
+                fetch("{% url 'dashboard:tracking_positions' %}?token={{ share_token }}")
+                    .then(res => res.json())
+                    .then(data => {
+                        if (!data.trackers) return;
+                        const bounds = [];
+                        data.trackers.forEach(item => {
+                            if (!item.lat || !item.lon) return;
+                            const key = item.id;
+                            const latlng = [item.lat, item.lon];
+                            bounds.push(latlng);
+                            let marker = markers.get(key);
+                            if (!marker) {
+                                marker = L.marker(latlng).addTo(map);
+                                markers.set(key, marker);
+                            } else {
+                                marker.setLatLng(latlng);
+                            }
+                            marker.bindPopup(`<strong>${item.name}</strong><br>${item.vehicule}<br>${item.recorded_at || ''}`);
+                        });
+                        if (bounds.length) {
+                            map.fitBounds(bounds, { padding: [40, 40] });
+                        }
+                    })
+                    .catch(() => {});
+            };
+
+            fetchPositions();
+            setInterval(fetchPositions, 30000);
+
+            toggleBtn.addEventListener('click', () => {
+                running = !running;
+                toggleBtn.textContent = running ? 'Pause' : 'Reprendre';
+                if (running) {
+                    fetchPositions();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
